@@ -503,6 +503,7 @@ function renderBookingCard(b, mode){
     }
   }
 
+  
   return `<div class="req-card${inConflict?' conflict':''}">
     <div class="rtop"><span class="who">${b.hideIdentity && mode!=='booker' ? 'Hidden' : escapeHtml(b.bookerName||'Someone')}</span><span class="status-pill ${statusLabel}">${statusLabel}</span></div>
     <div class="when">${b.day} · ${fmtRange(r.start,r.end)} · <span class="price">${money(r.price)}</span></div>
