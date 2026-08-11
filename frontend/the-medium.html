@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Medium — Booking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e0d0c;
+  --panel:#17150f;
+  --panel-raised:#211e17;
+  --panel-line:#34302a;
+  --cream:#e8dfc8;
+  --text:#ede6d6;
+  --text-muted:#948a76;
+  --amber:#e8a33d;
+  --amber-dim:#5c4423;
+  --phosphor:#4fd1ae;
+  --phosphor-dim:#1c3c33;
+  --coral:#e8594b;
+  --coral-dim:#4a231d;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+.display{font-family:'Fraunces',serif;}
+
+/* ---------- shell ---------- */
+.app{max-width:1180px;margin:0 auto;padding:28px 20px 80px;}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px;border-bottom:1px solid var(--panel-line);padding-bottom:18px;margin-bottom:20px;}
+.wordmark{display:flex;flex-direction:column;gap:2px;}
+.wordmark .name{font-family:'Fraunces',serif;font-weight:600;font-style:italic;font-size:34px;letter-spacing:0.3px;color:var(--cream);}
+.wordmark .tag{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--amber);letter-spacing:1.5px;text-transform:uppercase;}
+.tag .rate{color:var(--phosphor);}
+
+.role-switch{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--panel-line);border-radius:999px;padding:4px;}
+.role-btn{border:none;background:transparent;color:var(--text-muted);font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.8px;text-transform:uppercase;padding:9px 16px;border-radius:999px;cursor:pointer;transition:all .2s ease;}
+.role-btn.active{background:var(--amber);color:#221a0c;font-weight:600;}
+.role-btn:not(.active):hover{color:var(--cream);}
+
+.stats-strip{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px;}
+.stat{background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);padding:12px 16px;flex:1;min-width:150px;}
+.stat .label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;}
+.stat .val{font-family:'IBM Plex Mono',monospace;font-size:22px;color:var(--phosphor);margin-top:4px;}
+.stat.warn .val{color:var(--coral);}
+
+.week-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:14px;}
+.week-nav button{background:var(--panel);border:1px solid var(--panel-line);color:var(--cream);font-family:'IBM Plex Mono',monospace;font-size:16px;width:34px;height:34px;border-radius:8px;cursor:pointer;}
+.week-nav button:hover{border-color:var(--amber);color:var(--amber);}
+.week-nav .range{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--text-muted);min-width:190px;text-align:center;}
+
+.layout{display:flex;gap:20px;align-items:flex-start;}
+.board{flex:1;min-width:0;background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);overflow:hidden;}
+.grid-scroll{max-height:66vh;overflow:auto;}
+.grid{display:grid;grid-template-columns:56px repeat(7,1fr);min-width:640px;}
+.head-cell{position:sticky;top:0;background:var(--panel-raised);z-index:2;padding:10px 4px;text-align:center;border-bottom:1px solid var(--panel-line);border-left:1px solid var(--panel-line);}
+.head-cell:first-child{border-left:none;}
+.head-cell .dow{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;}
+.head-cell .dnum{font-family:'Fraunces',serif;font-size:18px;color:var(--cream);}
+.head-cell.today .dnum{color:var(--amber);}
+.time-cell{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-muted);text-align:right;padding:0 8px;display:flex;align-items:center;justify-content:flex-end;border-top:1px solid rgba(52,48,42,0.4);height:20px;}
+.time-cell.hour{color:var(--cream);font-weight:600;border-top:1px solid var(--panel-line);}
+.slot{height:20px;border-top:1px solid rgba(52,48,42,0.4);border-left:1px solid var(--panel-line);position:relative;cursor:pointer;transition:background .1s;}
+.slot.hour-line{border-top:1px solid var(--panel-line);}
+.slot.past{cursor:not-allowed;background:repeating-linear-gradient(135deg, rgba(0,0,0,0.25) 0 6px, transparent 6px 12px);}
+.slot.available:hover{background:rgba(232,163,61,0.12);}
+.slot.anchor{outline:2px solid var(--amber);outline-offset:-2px;background:rgba(232,163,61,0.25);z-index:1;}
+.slot.pending{background:var(--amber-dim);cursor:pointer;}
+.slot.negotiating{background:var(--amber-dim);background-image:repeating-linear-gradient(135deg, rgba(232,163,61,0.25) 0 6px, transparent 6px 12px);}
+.slot.accepted{background:var(--phosphor-dim);cursor:default;}
+.slot.conflict{background:var(--coral-dim);background-image:repeating-linear-gradient(135deg, rgba(232,89,75,0.35) 0 6px, transparent 6px 12px);}
+.slot.block-top{border-top:2px solid rgba(0,0,0,0.5);}
+.slot .lbl{position:absolute;left:4px;top:1px;font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 8px);pointer-events:none;}
+
+.legend{display:flex;gap:16px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--panel-line);font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-muted);align-items:center;}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;}
+
+/* ---------- side panel ---------- */
+.side{width:340px;flex-shrink:0;display:flex;flex-direction:column;gap:14px;}
+.card{background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);padding:16px;}
+.card h3{margin:0 0 4px;font-family:'Fraunces',serif;font-weight:600;font-size:17px;color:var(--cream);}
+.card .sub{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-muted);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:12px;}
+.field{margin-bottom:12px;}
+.field label{display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:5px;}
+.field input[type=text], .field textarea{width:100%;background:var(--bg);border:1px solid var(--panel-line);color:var(--text);border-radius:6px;padding:9px 10px;font-family:'Inter',sans-serif;font-size:13px;resize:vertical;}
+.field input:focus, .field textarea:focus{outline:none;border-color:var(--amber);}
+.switch-row{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--panel-line);border-radius:8px;padding:9px 12px;margin-bottom:12px;}
+.switch-row .txt{font-size:12px;color:var(--text-muted);}
+.toggle{position:relative;width:38px;height:20px;background:var(--panel-line);border-radius:999px;cursor:pointer;flex-shrink:0;transition:background .2s;}
+.toggle.on{background:var(--phosphor);}
+.toggle .knob{position:absolute;top:2px;left:2px;width:16px;height:16px;background:var(--cream);border-radius:50%;transition:left .2s;}
+.toggle.on .knob{left:20px;}
+.price-line{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;border-top:1px dashed var(--panel-line);margin-top:4px;}
+.price-line .amt{font-family:'IBM Plex Mono',monospace;font-size:24px;color:var(--phosphor);}
+.btn{width:100%;padding:11px;border:none;border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.6px;text-transform:uppercase;cursor:pointer;font-weight:600;}
+.btn-primary{background:var(--amber);color:#221a0c;}
+.btn-primary:hover{filter:brightness(1.08);}
+.btn-primary:disabled{background:var(--panel-line);color:var(--text-muted);cursor:not-allowed;}
+.btn-ghost{background:transparent;border:1px solid var(--panel-line);color:var(--text-muted);}
+.btn-ghost:hover{border-color:var(--coral);color:var(--coral);}
+.btn-row{display:flex;gap:8px;margin-top:8px;}
+.btn-row .btn{flex:1;}
+.btn-accept{background:var(--phosphor);color:#0c2019;}
+.btn-reject{background:var(--coral);color:#2b0e0a;}
+.btn-counter{background:var(--panel-raised);color:var(--cream);border:1px solid var(--panel-line);}
+
+.req-card{border:1px solid var(--panel-line);border-radius:8px;padding:12px;margin-bottom:10px;background:var(--bg);}
+.req-card.conflict{border-color:var(--coral);}
+.req-card .rtop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;}
+.req-card .who{font-family:'Fraunces',serif;font-size:14px;color:var(--cream);}
+.req-card .when{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--amber);}
+.req-card .pitch{font-size:12px;color:var(--text-muted);margin:6px 0;line-height:1.4;}
+.req-card .flag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--coral);text-transform:uppercase;letter-spacing:0.5px;margin-top:4px;}
+.req-card .price{font-family:'IBM Plex Mono',monospace;color:var(--phosphor);font-size:13px;}
+.thread{margin:8px 0;padding:8px 10px;background:var(--panel);border-radius:6px;font-size:11px;color:var(--text-muted);}
+.thread .tline{margin-bottom:3px;}
+.thread .tline b{color:var(--cream);}
+.status-pill{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.5px;padding:3px 8px;border-radius:999px;}
+.status-pill.accepted{background:var(--phosphor-dim);color:var(--phosphor);}
+.status-pill.pending, .status-pill.negotiating{background:var(--amber-dim);color:var(--amber);}
+.status-pill.rejected, .status-pill.cancelled{background:var(--coral-dim);color:var(--coral);}
+.status-pill.released{background:var(--phosphor);color:#0c2019;}
+
+.empty{font-size:12px;color:var(--text-muted);text-align:center;padding:20px 8px;}
+
+.counter-form{background:var(--panel);padding:10px;border-radius:6px;margin-top:8px;display:none;}
+.counter-form.open{display:block;}
+.counter-form select{width:100%;background:var(--bg);border:1px solid var(--panel-line);color:var(--text);border-radius:6px;padding:7px;font-family:'IBM Plex Mono',monospace;font-size:12px;margin-bottom:6px;}
+
+/* ---------- modal ---------- */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;}
+.modal-backdrop.hidden{display:none;}
+.modal{background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);padding:22px;max-width:340px;width:100%;}
+.modal h3{margin-top:0;font-family:'Fraunces',serif;}
+.modal p{font-size:13px;color:var(--text-muted);line-height:1.5;}
+.modal input{width:100%;background:var(--bg);border:1px solid var(--panel-line);color:var(--text);border-radius:6px;padding:9px 10px;font-family:'IBM Plex Mono',monospace;font-size:13px;margin:10px 0;}
+
+.help{font-size:11px;color:var(--text-muted);text-align:center;margin-top:16px;line-height:1.6;}
+.help b{color:var(--cream);}
+
+@media(max-width:860px){
+  .layout{flex-direction:column;}
+  .side{width:100%;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="wordmark">
+      <div class="name">The Medium</div>
+      <div class="tag">touch sound — <span class="rate">$3/hr</span> · 20‑min booking increments</div>
+    </div>
+    <div class="role-switch">
+      <button class="role-btn" id="btnBooker">Booker</button>
+      <button class="role-btn" id="btnHost">Host</button>
+    </div>
+  </header>
+
+  <div id="statsStrip" class="stats-strip" style="display:none;"></div>
+
+  <div class="week-nav">
+    <button id="prevWeek">‹</button>
+    <div class="range mono" id="weekRange">—</div>
+    <button id="nextWeek">›</button>
+  </div>
+
+  <div class="layout">
+    <div class="board">
+      <div class="grid-scroll">
+        <div class="grid" id="grid"></div>
+      </div>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--amber-dim)"></span>requested</span>
+        <span><span class="sw" style="background:var(--phosphor-dim)"></span>confirmed</span>
+        <span><span class="sw" style="background:var(--coral-dim)"></span>overlapping requests</span>
+        <span><span class="sw" style="background:repeating-linear-gradient(135deg,#333 0 3px,#222 3px 6px)"></span>past</span>
+      </div>
+    </div>
+    <div class="side" id="side"></div>
+  </div>
+
+  <div class="help">Times shown in your browser's local time. Money on this board is a <b>simulated escrow</b> — it tracks who owes what and releases it the moment a session starts, but no real payment is processed yet.</div>
+</div>
+
+<div class="modal-backdrop hidden" id="passModal">
+  <div class="modal">
+    <h3 id="passTitle">Set a host passcode</h3>
+    <p id="passDesc">This is a light gate, not real security — anyone with the code can act as host.</p>
+    <input type="text" id="passInput" placeholder="Enter passcode">
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="passCancel">Cancel</button>
+      <button class="btn btn-primary" id="passSubmit">Continue</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CONFIG = { dayStartHour: 10, dayEndHour: 22, slotMin: 20, rate: 3 };
+const SLOTS_PER_DAY = (CONFIG.dayEndHour - CONFIG.dayStartHour) * 60 / CONFIG.slotMin;
+const PRICE_PER_SLOT = CONFIG.rate * (CONFIG.slotMin/60); // $1
+
+let state = {
+  role: 'booker',
+  hostAuthed: false,
+  me: null,
+  weekOffset: 0,
+  anchor: null,
+  bookings: {},
+  lastRaw: null
+};
+
+// ---------- utils ----------
+function pad(n){return n<10?'0'+n:''+n;}
+function dateKey(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function weekDays(offset){
+  const now=new Date(); now.setHours(0,0,0,0);
+  const start=new Date(now.getTime()+offset*7*86400000);
+  return Array.from({length:7},(_,i)=>new Date(start.getTime()+i*86400000));
+}
+function slotTime(slotIdx){
+  const totalMin = CONFIG.dayStartHour*60 + slotIdx*CONFIG.slotMin;
+  return {h:Math.floor(totalMin/60), m: totalMin%60};
+}
+function fmtHM(h,m){
+  const ampm = h>=12?'pm':'am';
+  let hh = h%12; if(hh===0) hh=12;
+  return hh + (m===0?'':':'+pad(m)) + ampm;
+}
+function fmtRange(startSlot,endSlot){
+  const a=slotTime(startSlot), b=slotTime(endSlot);
+  return fmtHM(a.h,a.m)+' – '+fmtHM(b.h,b.m);
+}
+function slotToDate(dayStr, slotIdx){
+  const [y,m,d]=dayStr.split('-').map(Number);
+  const dt=new Date(y,m-1,d);
+  const totalMin = CONFIG.dayStartHour*60 + slotIdx*CONFIG.slotMin;
+  dt.setMinutes(dt.getMinutes()+totalMin);
+  return dt;
+}
+function price(startSlot,endSlot){ return Math.round((endSlot-startSlot)*PRICE_PER_SLOT*100)/100; }
+function money(n){ return '$'+n.toFixed(2); }
+function uid(){ return 'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function fmtDayHeader(d){
+  return { dow: d.toLocaleDateString(undefined,{weekday:'short'}), dnum: d.getDate() };
+}
+
+// ---------- storage ----------
+async function loadMe(){
+  try{
+    const r = await window.storage.get('me', false);
+    state.me = r ? JSON.parse(r.value) : {token: uid(), name:''};
+  }catch(e){ state.me = {token: uid(), name:''}; await saveMe(); }
+}
+async function saveMe(){
+  try{ await window.storage.set('me', JSON.stringify(state.me), false); }catch(e){}
+}
+async function loadBookings(){
+  try{
+    const r = await window.storage.get('bookings-store', true);
+    const raw = r ? r.value : '{}';
+    if(raw === state.lastRaw) return false;
+    state.lastRaw = raw;
+    state.bookings = JSON.parse(raw);
+    return true;
+  }catch(e){
+    if(state.lastRaw !== null) return false;
+    state.lastRaw = '{}';
+    state.bookings = {};
+    return true;
+  }
+}
+async function saveBookings(){
+  const raw = JSON.stringify(state.bookings);
+  state.lastRaw = raw;
+  try{ await window.storage.set('bookings-store', raw, true); }catch(e){ console.error('save failed', e); }
+}
+async function loadHostPass(){
+  try{ const r = await window.storage.get('host-passcode', true); return r ? r.value : null; }
+  catch(e){ return null; }
+}
+async function saveHostPass(v){
+  try{ await window.storage.set('host-passcode', v, true); }catch(e){}
+}
+
+// ---------- booking helpers ----------
+function currentRange(b){
+  const last = b.thread[b.thread.length-1];
+  return {start:last.start, end:last.end, price:last.price, by:last.by};
+}
+function isTerminal(b){ return b.status==='accepted' || b.status==='rejected' || b.status==='cancelled'; }
+function conflictsFor(day){
+  // returns set of booking ids that overlap another pending/negotiating booking same day
+  const active = Object.values(state.bookings).filter(b=>b.day===day && !isTerminal(b));
+  const conflicts = new Set();
+  for(let i=0;i<active.length;i++){
+    for(let j=i+1;j<active.length;j++){
+      const a=currentRange(active[i]), c=currentRange(active[j]);
+      if(a.start < c.end && c.start < a.end){
+        conflicts.add(active[i].id); conflicts.add(active[j].id);
+      }
+    }
+  }
+  return conflicts;
+}
+function isReleased(b){
+  if(b.status!=='accepted') return false;
+  const r = currentRange(b);
+  return new Date() >= slotToDate(b.day, r.start);
+}
+
+// ---------- rendering: grid ----------
+function renderGrid(){
+  const grid = document.getElementById('grid');
+  const days = weekDays(state.weekOffset);
+  const todayKey = dateKey(new Date());
+  const now = new Date();
+
+  let html = '<div class="head-cell"></div>';
+  days.forEach(d=>{
+    const {dow,dnum} = fmtDayHeader(d);
+    const isToday = dateKey(d)===todayKey;
+    html += `<div class="head-cell${isToday?' today':''}"><div class="dow">${dow}</div><div class="dnum">${dnum}</div></div>`;
+  });
+
+  // precompute conflict sets per day
+  const conflictCache = {};
+  days.forEach(d=>{ conflictCache[dateKey(d)] = conflictsFor(dateKey(d)); });
+
+  for(let s=0;s<SLOTS_PER_DAY;s++){
+    const t = slotTime(s);
+    const isHour = t.m===0;
+    html += `<div class="time-cell${isHour?' hour':''}">${isHour?fmtHM(t.h,0):''}</div>`;
+    days.forEach(d=>{
+      const dk = dateKey(d);
+      const cellDate = slotToDate(dk,s);
+      const past = cellDate < now;
+      // find booking covering this slot (non-terminal or accepted) - prefer accepted
+      const covering = Object.values(state.bookings).filter(b=>{
+        if(b.day!==dk) return false;
+        if(b.status==='rejected' || b.status==='cancelled') return false;
+        const r = currentRange(b);
+        return s>=r.start && s<r.end;
+      });
+      let cls = 'slot' + (isHour?' hour-line':'');
+      let label = '';
+      if(past){
+        cls += ' past';
+      } else if(covering.length){
+        const accepted = covering.find(b=>b.status==='accepted');
+        if(accepted){
+          cls += ' accepted';
+          const r = currentRange(accepted);
+          if(s===r.start) label = accepted.hideIdentity ? 'Reserved' : accepted.bookerName;
+        } else {
+          const conflict = covering.some(b=>conflictCache[dk].has(b.id));
+          cls += conflict ? ' conflict' : ' pending';
+          const b0 = covering[0];
+          const r0 = currentRange(b0);
+          if(s===r0.start && covering.length===1) label = b0.hideIdentity ? 'Requested' : b0.bookerName;
+          if(covering.length>1 && s===Math.min(...covering.map(b=>currentRange(b).start))) label = covering.length+' requests';
+        }
+      } else {
+        cls += ' available';
+      }
+      if(state.anchor && state.anchor.day===dk && s===state.anchor.slot) cls += ' anchor';
+      html += `<div class="${cls}" data-day="${dk}" data-slot="${s}">${label?`<span class="lbl">${escapeHtml(label)}</span>`:''}</div>`;
+    });
+  }
+  grid.innerHTML = html;
+
+  const rangeEl = document.getElementById('weekRange');
+  rangeEl.textContent = days[0].toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ' – ' + days[6].toLocaleDateString(undefined,{month:'short',day:'numeric'});
+}
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---------- rendering: side panel ----------
+function renderSide(){
+  const side = document.getElementById('side');
+  if(state.role==='booker'){
+    renderBookerSide(side);
+  } else {
+    renderHostSide(side);
+  }
+}
+
+function renderBookerSide(side){
+  let html = '';
+  if(state.selection){
+    const sel = state.selection;
+    const p = price(sel.start, sel.end);
+    html += `<div class="card">
+      <h3>New request</h3>
+      <div class="sub">${sel.day} · ${fmtRange(sel.start,sel.end)}</div>
+      <div class="field"><label>Your name</label><input type="text" id="fName" value="${escapeHtml(state.me.name||'')}" placeholder="What should we call you"></div>
+      <div class="field"><label>Pitch (optional)</label><textarea id="fPitch" rows="3" placeholder="What are you bringing in?"></textarea></div>
+      <div class="switch-row"><div class="txt">Hide my name &amp; pitch on the public calendar</div><div class="toggle" id="fHide"><div class="knob"></div></div></div>
+      <div class="price-line"><span class="sub" style="margin:0;">Due now (escrow)</span><span class="amt">${money(p)}</span></div>
+      <button class="btn btn-primary" id="submitReq">Request this time</button>
+      <button class="btn btn-ghost" id="cancelSel" style="margin-top:8px;">Cancel selection</button>
+    </div>`;
+  } else {
+    html += `<div class="card"><h3>Book a session</h3><div class="sub">tap a slot to start, then an end slot</div>
+      <p style="font-size:12px;color:var(--text-muted);line-height:1.5;">Pick your first 20‑min slot, then your last. We'll show the price before you send it — nothing is confirmed until the host accepts.</p></div>`;
+  }
+
+  const mine = Object.values(state.bookings).filter(b=>b.bookerToken===state.me.token).sort((a,b)=>b.createdAt-a.createdAt);
+  html += `<div class="card"><h3>Your requests</h3><div class="sub">${mine.length} total</div>`;
+  if(!mine.length){ html += `<div class="empty">Nothing booked yet.</div>`; }
+  mine.forEach(b=>{
+    html += renderBookingCard(b, 'booker');
+  });
+  html += `</div>`;
+  side.innerHTML = html;
+  attachBookerHandlers();
+}
+
+function renderHostSide(side){
+  const all = Object.values(state.bookings).sort((a,b)=>currentRange(a).start - currentRange(b).start);
+  const active = all.filter(b=>!isTerminal(b));
+  const accepted = all.filter(b=>b.status==='accepted');
+
+  let heldTotal=0, releasedTotal=0;
+  accepted.forEach(b=>{
+    const r = currentRange(b);
+    if(isReleased(b)) releasedTotal += r.price; else heldTotal += r.price;
+  });
+  const statsStrip = document.getElementById('statsStrip');
+  statsStrip.style.display='flex';
+  statsStrip.innerHTML = `
+    <div class="stat"><div class="label">Pending requests</div><div class="val">${active.length}</div></div>
+    <div class="stat"><div class="label">In escrow</div><div class="val">${money(heldTotal)}</div></div>
+    <div class="stat"><div class="label">Released to you</div><div class="val">${money(releasedTotal)}</div></div>
+  `;
+
+  let html = `<div class="card"><h3>Requests</h3><div class="sub">${active.length} awaiting a decision</div>`;
+  if(!active.length){ html += `<div class="empty">Board's clear.</div>`; }
+  active.sort((a,b)=>currentRange(a).start-currentRange(b).start).forEach(b=>{
+    html += renderBookingCard(b, 'host');
+  });
+  html += `</div>`;
+
+  html += `<div class="card"><h3>Confirmed</h3><div class="sub">${accepted.length} locked in</div>`;
+  if(!accepted.length){ html += `<div class="empty">None yet.</div>`; }
+  accepted.sort((a,b)=>currentRange(a).start-currentRange(b).start).forEach(b=>{
+    html += renderBookingCard(b, 'host-confirmed');
+  });
+  html += `</div>`;
+
+  side.innerHTML = html;
+  attachHostHandlers();
+}
+
+function renderBookingCard(b, mode){
+  const r = currentRange(b);
+  const conflicts = conflictsFor(b.day);
+  const inConflict = !isTerminal(b) && conflicts.has(b.id);
+  const turn = r.by==='booker' ? 'host' : 'booker'; // whose move it is
+  let statusLabel = b.status;
+  if(b.status==='accepted' && isReleased(b)) statusLabel='released';
+
+  let thread = `<div class="thread">`;
+  b.thread.forEach(t=>{
+    thread += `<div class="tline"><b>${t.by==='booker'?(b.hideIdentity?'Booker':escapeHtml(b.bookerName)):'Host'}</b> proposed ${fmtRange(t.start,t.end)} · ${money(t.price)}</div>`;
+  });
+  if(b.transactions && b.transactions.length){
+    b.transactions.forEach(tx=>{ thread += `<div class="tline" style="color:var(--phosphor)">${escapeHtml(tx)}</div>`; });
+  }
+  thread += `</div>`;
+
+  let actions = '';
+  if(mode==='host' && !isTerminal(b)){
+    actions = `
+      <div class="btn-row">
+        <button class="btn btn-accept" data-act="accept" data-id="${b.id}">Accept</button>
+        <button class="btn btn-counter" data-act="opencounter" data-id="${b.id}">Counter</button>
+        <button class="btn btn-reject" data-act="reject" data-id="${b.id}">Reject</button>
+      </div>
+      <div class="counter-form" id="cf-${b.id}">
+        <select id="cs-${b.id}"></select>
+        <select id="ce-${b.id}"></select>
+        <button class="btn btn-primary" data-act="sendcounter" data-id="${b.id}">Send counter</button>
+      </div>`;
+  } else if(mode==='booker' && !isTerminal(b)){
+    if(r.by==='host'){
+      actions = `
+        <div class="btn-row">
+          <button class="btn btn-accept" data-act="accept" data-id="${b.id}">Accept time</button>
+          <button class="btn btn-counter" data-act="opencounter" data-id="${b.id}">Counter</button>
+        </div>
+        <div class="btn-row"><button class="btn btn-ghost" data-act="cancel" data-id="${b.id}">Withdraw request</button></div>
+        <div class="counter-form" id="cf-${b.id}">
+          <select id="cs-${b.id}"></select>
+          <select id="ce-${b.id}"></select>
+          <button class="btn btn-primary" data-act="sendcounter" data-id="${b.id}">Send counter</button>
+        </div>`;
+    } else {
+      actions = `<div class="btn-row"><button class="btn btn-ghost" data-act="cancel" data-id="${b.id}">Withdraw request</button></div>
+        <div class="sub" style="margin-top:6px;">Waiting on the host</div>`;
+    }
+  }
+
+  return `<div class="req-card${inConflict?' conflict':''}">
+    <div class="rtop"><span class="who">${b.hideIdentity && mode!=='booker' ? 'Hidden' : escapeHtml(b.bookerName||'Someone')}</span><span class="status-pill ${statusLabel}">${statusLabel}</span></div>
+    <div class="when">${b.day} · ${fmtRange(r.start,r.end)} · <span class="price">${money(r.price)}</span></div>
+    ${b.pitch && (!b.hideIdentity || mode==='booker') ? `<div class="pitch">${escapeHtml(b.pitch)}</div>` : (b.hideIdentity && mode!=='booker' ? `<div class="pitch">Pitch hidden by requester.</div>`:'')}
+    ${inConflict ? `<div class="flag">⚠ overlaps another request</div>` : ''}
+    ${thread}
+    ${actions}
+  </div>`;
+}
+
+// ---------- interactions: booker grid selection ----------
+function attachGridHandlers(){
+  document.getElementById('grid').addEventListener('click', (e)=>{
+    const cell = e.target.closest('.slot');
+    if(!cell) return;
+    if(state.role!=='booker') return;
+    if(cell.classList.contains('past') || cell.classList.contains('accepted')) return;
+    const day = cell.dataset.day, slot = parseInt(cell.dataset.slot,10);
+
+    if(!state.anchor){
+      state.anchor = {day, slot};
+      state.selection = null;
+      render();
+      return;
+    }
+    if(state.anchor.day !== day){
+      state.anchor = {day, slot};
+      state.selection = null;
+      render();
+      return;
+    }
+    if(state.anchor.slot === slot){
+      state.anchor = null; state.selection=null; render(); return;
+    }
+    const start = Math.min(state.anchor.slot, slot);
+    const end = Math.max(state.anchor.slot, slot)+1;
+    state.selection = {day, start, end};
+    state.anchor = null;
+    render();
+  });
+}
+
+function attachBookerHandlers(){
+  const submitBtn = document.getElementById('submitReq');
+  if(submitBtn){
+    const hideToggle = document.getElementById('fHide');
+    let hideOn = false;
+    hideToggle.addEventListener('click', ()=>{ hideOn=!hideOn; hideToggle.classList.toggle('on',hideOn); });
+    submitBtn.addEventListener('click', async ()=>{
+      const name = document.getElementById('fName').value.trim() || 'Guest';
+      const pitch = document.getElementById('fPitch').value.trim();
+      const sel = state.selection;
+      const p = price(sel.start, sel.end);
+      const id = uid();
+      state.bookings[id] = {
+        id, day: sel.day, bookerToken: state.me.token, bookerName: name, pitch,
+        hideIdentity: hideOn, status:'pending', createdAt: Date.now(),
+        thread: [{by:'booker', start:sel.start, end:sel.end, price:p, ts:Date.now()}],
+        transactions: [`Held ${money(p)} in escrow`]
+      };
+      state.me.name = name;
+      await saveMe();
+      await saveBookings();
+      state.selection = null;
+      render();
+    });
+    document.getElementById('cancelSel').addEventListener('click', ()=>{
+      state.selection = null; render();
+    });
+  }
+  bindCardActions('booker');
+}
+
+function attachHostHandlers(){ bindCardActions('host'); }
+
+function bindCardActions(mode){
+  document.querySelectorAll('[data-act]').forEach(btn=>{
+    btn.addEventListener('click', async (e)=>{
+      const id = btn.dataset.id;
+      const act = btn.dataset.act;
+      const b = state.bookings[id];
+      if(!b) return;
+      if(act==='accept'){ await handleAccept(b); }
+      else if(act==='reject'){ await handleReject(b); }
+      else if(act==='cancel'){ await handleReject(b, true); }
+      else if(act==='opencounter'){ openCounterForm(b); return; }
+      else if(act==='sendcounter'){ await handleCounter(b, mode); }
+      render();
+    });
+  });
+  // populate counter dropdowns after render (deferred)
+  document.querySelectorAll('.counter-form').forEach(cf=>{
+    const id = cf.id.replace('cf-','');
+    const b = state.bookings[id];
+    if(!b) return;
+    const csEl = document.getElementById('cs-'+id), ceEl = document.getElementById('ce-'+id);
+    if(!csEl || csEl.dataset.filled) return;
+    let opts = '';
+    for(let s=0;s<SLOTS_PER_DAY;s++){ const t=slotTime(s); opts += `<option value="${s}">${fmtHM(t.h,t.m)}</option>`; }
+    csEl.innerHTML = opts; ceEl.innerHTML = opts;
+    const r = currentRange(b);
+    csEl.value = r.start; ceEl.value = r.end;
+    csEl.dataset.filled = '1';
+  });
+}
+
+function openCounterForm(b){
+  const el = document.getElementById('cf-'+b.id);
+  if(el) el.classList.toggle('open');
+}
+
+async function handleAccept(b){
+  const r = currentRange(b);
+  b.status = 'accepted';
+  const heldSoFar = b.thread[0].price;
+  if(r.price < heldSoFar){
+    b.transactions.push(`Refunded ${money(heldSoFar-r.price)} for shorter time`);
+  } else if(r.price > heldSoFar){
+    b.transactions.push(`Charged additional ${money(r.price-heldSoFar)} for longer time`);
+  }
+  b.transactions.push(`Locked in ${fmtRange(r.start,r.end)} · ${money(r.price)} held until start time`);
+  await saveBookings();
+}
+async function handleReject(b, isCancel){
+  b.status = isCancel ? 'cancelled' : 'rejected';
+  b.transactions.push(`Refunded ${money(b.thread[0].price)} — ${isCancel?'withdrawn':'declined'}`);
+  await saveBookings();
+}
+async function handleCounter(b, mode){
+  const csEl = document.getElementById('cs-'+b.id), ceEl = document.getElementById('ce-'+b.id);
+  let start = parseInt(csEl.value,10), end = parseInt(ceEl.value,10);
+  if(end<=start){ end = start+1; }
+  const p = price(start,end);
+  const by = mode==='host' ? 'host' : 'booker';
+  b.thread.push({by, start, end, price:p, ts:Date.now()});
+  b.status = 'negotiating';
+  await saveBookings();
+}
+
+// ---------- render orchestrator ----------
+function render(){
+  renderGrid();
+  renderSide();
+  attachGridHandlers2();
+}
+function attachGridHandlers2(){ /* click handler bound once in init via attachGridHandlers */ }
+
+// ---------- role + passcode ----------
+function setRoleUI(){
+  document.getElementById('btnBooker').classList.toggle('active', state.role==='booker');
+  document.getElementById('btnHost').classList.toggle('active', state.role==='host');
+  document.getElementById('statsStrip').style.display = state.role==='host' ? 'flex' : 'none';
+}
+async function tryEnterHost(){
+  const existing = await loadHostPass();
+  const modal = document.getElementById('passModal');
+  const input = document.getElementById('passInput');
+  const title = document.getElementById('passTitle');
+  const desc = document.getElementById('passDesc');
+  input.value = '';
+  if(!existing){
+    title.textContent = 'Set a host passcode';
+    desc.textContent = "First time here — pick a passcode for host access. This is a light gate, not real security; anyone with the code can act as host.";
+  } else {
+    title.textContent = 'Enter host passcode';
+    desc.textContent = "Enter the passcode to switch into host view.";
+  }
+  modal.classList.remove('hidden');
+  return new Promise(resolve=>{
+    const submit = async ()=>{
+      const val = input.value.trim();
+      if(!val) return;
+      if(!existing){
+        await saveHostPass(val);
+        cleanup(); resolve(true);
+      } else if(val===existing){
+        cleanup(); resolve(true);
+      } else {
+        input.style.borderColor = 'var(--coral)';
+        input.value='';
+        input.placeholder = 'Wrong passcode — try again';
+      }
+    };
+    const cancel = ()=>{ cleanup(); resolve(false); };
+    function cleanup(){
+      modal.classList.add('hidden');
+      document.getElementById('passSubmit').removeEventListener('click', submit);
+      document.getElementById('passCancel').removeEventListener('click', cancel);
+    }
+    document.getElementById('passSubmit').addEventListener('click', submit);
+    document.getElementById('passCancel').addEventListener('click', cancel);
+  });
+}
+
+// ---------- init ----------
+async function init(){
+  await loadMe();
+  await loadBookings();
+  attachGridHandlers();
+
+  document.getElementById('btnBooker').addEventListener('click', ()=>{
+    state.role='booker'; state.anchor=null; state.selection=null; setRoleUI(); render();
+  });
+  document.getElementById('btnHost').addEventListener('click', async ()=>{
+    if(state.hostAuthed){ state.role='host'; setRoleUI(); render(); return; }
+    const ok = await tryEnterHost();
+    if(ok){ state.hostAuthed = true; state.role='host'; setRoleUI(); render(); }
+  });
+  document.getElementById('prevWeek').addEventListener('click', ()=>{ state.weekOffset = Math.max(0,state.weekOffset-1); render(); });
+  document.getElementById('nextWeek').addEventListener('click', ()=>{ state.weekOffset++; render(); });
+
+  setRoleUI();
+  render();
+
+  setInterval(async ()=>{
+    const changed = await loadBookings();
+    if(changed) render();
+  }, 3000);
+  setInterval(render, 30000); // refresh "past"/"released" ticks
+}
+init();
+</script>
+</body>
+</html>

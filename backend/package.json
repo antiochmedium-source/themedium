@@ -1,0 +1,21 @@
+{
+  "name": "the-medium-backend",
+  "version": "1.0.0",
+  "description": "Booking, negotiation, and escrow-hold backend for The Medium",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "migrate": "node src/migrate.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "pg": "^8.12.0",
+    "stripe": "^16.8.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
