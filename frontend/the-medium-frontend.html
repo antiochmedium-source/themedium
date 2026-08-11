@@ -6,6 +6,7 @@
 <title>The Medium — Booking</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://js.stripe.com/v3/"></script>
 <style>
 :root{
   --bg:#0e0d0c;
@@ -26,9 +27,7 @@
 *{box-sizing:border-box;}
 body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
 .mono{font-family:'IBM Plex Mono',monospace;}
-.display{font-family:'Fraunces',serif;}
 
-/* ---------- shell ---------- */
 .app{max-width:1180px;margin:0 auto;padding:28px 20px 80px;}
 header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px;border-bottom:1px solid var(--panel-line);padding-bottom:18px;margin-bottom:20px;}
 .wordmark{display:flex;flex-direction:column;gap:2px;}
@@ -41,11 +40,13 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .role-btn.active{background:var(--amber);color:#221a0c;font-weight:600;}
 .role-btn:not(.active):hover{color:var(--cream);}
 
+.banner{background:var(--coral-dim);border:1px solid var(--coral);color:var(--cream);font-size:12px;padding:10px 14px;border-radius:8px;margin-bottom:16px;display:none;}
+.banner.show{display:block;}
+
 .stats-strip{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px;}
 .stat{background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);padding:12px 16px;flex:1;min-width:150px;}
 .stat .label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;}
 .stat .val{font-family:'IBM Plex Mono',monospace;font-size:22px;color:var(--phosphor);margin-top:4px;}
-.stat.warn .val{color:var(--coral);}
 
 .week-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:14px;}
 .week-nav button{background:var(--panel);border:1px solid var(--panel-line);color:var(--cream);font-family:'IBM Plex Mono',monospace;font-size:16px;width:34px;height:34px;border-radius:8px;cursor:pointer;}
@@ -72,13 +73,11 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .slot.negotiating{background:var(--amber-dim);background-image:repeating-linear-gradient(135deg, rgba(232,163,61,0.25) 0 6px, transparent 6px 12px);}
 .slot.accepted{background:var(--phosphor-dim);cursor:default;}
 .slot.conflict{background:var(--coral-dim);background-image:repeating-linear-gradient(135deg, rgba(232,89,75,0.35) 0 6px, transparent 6px 12px);}
-.slot.block-top{border-top:2px solid rgba(0,0,0,0.5);}
 .slot .lbl{position:absolute;left:4px;top:1px;font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 8px);pointer-events:none;}
 
 .legend{display:flex;gap:16px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--panel-line);font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-muted);align-items:center;}
 .legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;}
 
-/* ---------- side panel ---------- */
 .side{width:340px;flex-shrink:0;display:flex;flex-direction:column;gap:14px;}
 .card{background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);padding:16px;}
 .card h3{margin:0 0 4px;font-family:'Fraunces',serif;font-weight:600;font-size:17px;color:var(--cream);}
@@ -87,6 +86,8 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .field label{display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:5px;}
 .field input[type=text], .field textarea{width:100%;background:var(--bg);border:1px solid var(--panel-line);color:var(--text);border-radius:6px;padding:9px 10px;font-family:'Inter',sans-serif;font-size:13px;resize:vertical;}
 .field input:focus, .field textarea:focus{outline:none;border-color:var(--amber);}
+.card-element{background:var(--bg);border:1px solid var(--panel-line);border-radius:6px;padding:11px 10px;margin-bottom:4px;}
+.card-hint{font-size:10px;color:var(--text-muted);margin-bottom:12px;}
 .switch-row{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--panel-line);border-radius:8px;padding:9px 12px;margin-bottom:12px;}
 .switch-row .txt{font-size:12px;color:var(--text-muted);}
 .toggle{position:relative;width:38px;height:20px;background:var(--panel-line);border-radius:999px;cursor:pointer;flex-shrink:0;transition:background .2s;}
@@ -125,12 +126,12 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .status-pill.released{background:var(--phosphor);color:#0c2019;}
 
 .empty{font-size:12px;color:var(--text-muted);text-align:center;padding:20px 8px;}
+.err{font-size:11px;color:var(--coral);margin-top:6px;}
 
 .counter-form{background:var(--panel);padding:10px;border-radius:6px;margin-top:8px;display:none;}
 .counter-form.open{display:block;}
 .counter-form select{width:100%;background:var(--bg);border:1px solid var(--panel-line);color:var(--text);border-radius:6px;padding:7px;font-family:'IBM Plex Mono',monospace;font-size:12px;margin-bottom:6px;}
 
-/* ---------- modal ---------- */
 .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;}
 .modal-backdrop.hidden{display:none;}
 .modal{background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);padding:22px;max-width:340px;width:100%;}
@@ -160,6 +161,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
     </div>
   </header>
 
+  <div class="banner" id="errBanner"></div>
   <div id="statsStrip" class="stats-strip" style="display:none;"></div>
 
   <div class="week-nav">
@@ -183,14 +185,14 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
     <div class="side" id="side"></div>
   </div>
 
-  <div class="help">Times shown in your browser's local time. Money on this board is a <b>simulated escrow</b> — it tracks who owes what and releases it the moment a session starts, but no real payment is processed yet.</div>
+  <div class="help">Times shown in your browser's local time. Payments are real Stripe holds in test mode until you switch the backend to live keys.</div>
 </div>
 
 <div class="modal-backdrop hidden" id="passModal">
   <div class="modal">
-    <h3 id="passTitle">Set a host passcode</h3>
-    <p id="passDesc">This is a light gate, not real security — anyone with the code can act as host.</p>
-    <input type="text" id="passInput" placeholder="Enter passcode">
+    <h3>Enter host passcode</h3>
+    <p>The backend checks this on every host action — a wrong passcode just makes those actions fail with an error.</p>
+    <input type="text" id="passInput" placeholder="Passcode">
     <div class="btn-row">
       <button class="btn btn-ghost" id="passCancel">Cancel</button>
       <button class="btn btn-primary" id="passSubmit">Continue</button>
@@ -199,18 +201,31 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 </div>
 
 <script>
-const CONFIG = { dayStartHour: 10, dayEndHour: 22, slotMin: 20, rate: 3 };
+// ======================================================================
+// EDIT THESE TWO LINES for your environment (see setup guide Steps 5–6, 8)
+const API_BASE = 'http://localhost:3000';           // your backend's URL
+const STRIPE_PUBLISHABLE_KEY = 'pk_test_XXXXXXXX';  // from the Stripe dashboard, NOT the secret key
+// ======================================================================
+
+const CONFIG = { dayStartHour: 10, dayEndHour: 22, slotMin: 20, rate: 3 }; // must match backend/src/lib/time.js
 const SLOTS_PER_DAY = (CONFIG.dayEndHour - CONFIG.dayStartHour) * 60 / CONFIG.slotMin;
-const PRICE_PER_SLOT = CONFIG.rate * (CONFIG.slotMin/60); // $1
+const PRICE_PER_SLOT = CONFIG.rate * (CONFIG.slotMin/60);
+
+const stripe = Stripe(STRIPE_PUBLISHABLE_KEY);
+const stripeElements = stripe.elements();
+const cardElement = stripeElements.create('card', {
+  style: { base: { color: '#ede6d6', fontFamily: 'IBM Plex Mono, monospace', fontSize: '13px', '::placeholder': { color: '#948a76' } } }
+});
 
 let state = {
   role: 'booker',
-  hostAuthed: false,
+  hostPasscode: null,
   me: null,
   weekOffset: 0,
   anchor: null,
-  bookings: {},
-  lastRaw: null
+  selection: null,
+  bookings: [],
+  pollTimer: null
 };
 
 // ---------- utils ----------
@@ -241,75 +256,72 @@ function slotToDate(dayStr, slotIdx){
   dt.setMinutes(dt.getMinutes()+totalMin);
   return dt;
 }
-function price(startSlot,endSlot){ return Math.round((endSlot-startSlot)*PRICE_PER_SLOT*100)/100; }
-function money(n){ return '$'+n.toFixed(2); }
-function uid(){ return 'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
-function fmtDayHeader(d){
-  return { dow: d.toLocaleDateString(undefined,{weekday:'short'}), dnum: d.getDate() };
+function localPrice(startSlot,endSlot){ return Math.round((endSlot-startSlot)*PRICE_PER_SLOT*100)/100; }
+function money(n){ return '$'+Number(n).toFixed(2); }
+function fmtDayHeader(d){ return { dow: d.toLocaleDateString(undefined,{weekday:'short'}), dnum: d.getDate() }; }
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function isTerminal(b){ return b.status==='accepted' || b.status==='rejected' || b.status==='cancelled'; }
+function currentRange(b){
+  const last = b.thread[b.thread.length-1];
+  return {start:last.start_slot, end:last.end_slot, price:Number(last.price), by:last.by_party};
+}
+function showError(msg){
+  const el = document.getElementById('errBanner');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showError._t);
+  showError._t = setTimeout(()=>el.classList.remove('show'), 6000);
 }
 
-// ---------- storage ----------
-async function loadMe(){
-  try{
-    const r = await window.storage.get('me', false);
-    state.me = r ? JSON.parse(r.value) : {token: uid(), name:''};
-  }catch(e){ state.me = {token: uid(), name:''}; await saveMe(); }
+// ---------- local identity (replaces window.storage — this runs outside Claude's artifact sandbox) ----------
+function getMe(){
+  let me;
+  try{ me = JSON.parse(localStorage.getItem('the-medium-me') || 'null'); }catch(e){ me = null; }
+  if(!me){ me = { token: crypto.randomUUID(), name:'', hasCard:false }; saveMe(me); }
+  return me;
 }
-async function saveMe(){
-  try{ await window.storage.set('me', JSON.stringify(state.me), false); }catch(e){}
+function saveMe(me){ localStorage.setItem('the-medium-me', JSON.stringify(me)); }
+
+// ---------- backend calls ----------
+function authHeaders(extra){
+  const h = Object.assign({}, extra);
+  if(state.role==='host' && state.hostPasscode) h['x-host-passcode'] = state.hostPasscode;
+  h['x-booker-token'] = state.me.token;
+  return h;
+}
+async function apiFetch(path, opts={}){
+  const res = await fetch(API_BASE + path, {
+    method: opts.method || 'GET',
+    headers: Object.assign({'Content-Type':'application/json'}, authHeaders(opts.headers)),
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
 }
 async function loadBookings(){
   try{
-    const r = await window.storage.get('bookings-store', true);
-    const raw = r ? r.value : '{}';
-    if(raw === state.lastRaw) return false;
-    state.lastRaw = raw;
-    state.bookings = JSON.parse(raw);
+    state.bookings = await apiFetch('/api/bookings');
     return true;
   }catch(e){
-    if(state.lastRaw !== null) return false;
-    state.lastRaw = '{}';
-    state.bookings = {};
-    return true;
+    showError('Could not reach the backend: ' + e.message);
+    return false;
   }
-}
-async function saveBookings(){
-  const raw = JSON.stringify(state.bookings);
-  state.lastRaw = raw;
-  try{ await window.storage.set('bookings-store', raw, true); }catch(e){ console.error('save failed', e); }
-}
-async function loadHostPass(){
-  try{ const r = await window.storage.get('host-passcode', true); return r ? r.value : null; }
-  catch(e){ return null; }
-}
-async function saveHostPass(v){
-  try{ await window.storage.set('host-passcode', v, true); }catch(e){}
 }
 
-// ---------- booking helpers ----------
-function currentRange(b){
-  const last = b.thread[b.thread.length-1];
-  return {start:last.start, end:last.end, price:last.price, by:last.by};
-}
-function isTerminal(b){ return b.status==='accepted' || b.status==='rejected' || b.status==='cancelled'; }
-function conflictsFor(day){
-  // returns set of booking ids that overlap another pending/negotiating booking same day
-  const active = Object.values(state.bookings).filter(b=>b.day===day && !isTerminal(b));
-  const conflicts = new Set();
-  for(let i=0;i<active.length;i++){
-    for(let j=i+1;j<active.length;j++){
-      const a=currentRange(active[i]), c=currentRange(active[j]);
-      if(a.start < c.end && c.start < a.end){
-        conflicts.add(active[i].id); conflicts.add(active[j].id);
-      }
-    }
-  }
-  return conflicts;
-}
-function isReleased(b){
-  if(b.status!=='accepted') return false;
-  const r = currentRange(b);
-  return new Date() >= slotToDate(b.day, r.start);
+// ---------- card setup (Stripe Elements) ----------
+async function ensureCardSaved(){
+  if(state.me.hasCard) return;
+  const { clientSecret } = await apiFetch('/api/bookers/setup-intent', {
+    method:'POST', body:{ bookerToken: state.me.token, name: state.me.name }
+  });
+  const result = await stripe.confirmCardSetup(clientSecret, { payment_method: { card: cardElement } });
+  if(result.error) throw new Error(result.error.message);
+  await apiFetch('/api/bookers/save-payment-method', {
+    method:'POST', body:{ bookerToken: state.me.token, paymentMethodId: result.setupIntent.payment_method }
+  });
+  state.me.hasCard = true;
+  saveMe(state.me);
 }
 
 // ---------- rendering: grid ----------
@@ -326,10 +338,6 @@ function renderGrid(){
     html += `<div class="head-cell${isToday?' today':''}"><div class="dow">${dow}</div><div class="dnum">${dnum}</div></div>`;
   });
 
-  // precompute conflict sets per day
-  const conflictCache = {};
-  days.forEach(d=>{ conflictCache[dateKey(d)] = conflictsFor(dateKey(d)); });
-
   for(let s=0;s<SLOTS_PER_DAY;s++){
     const t = slotTime(s);
     const isHour = t.m===0;
@@ -338,9 +346,8 @@ function renderGrid(){
       const dk = dateKey(d);
       const cellDate = slotToDate(dk,s);
       const past = cellDate < now;
-      // find booking covering this slot (non-terminal or accepted) - prefer accepted
-      const covering = Object.values(state.bookings).filter(b=>{
-        if(b.day!==dk) return false;
+      const covering = state.bookings.filter(b=>{
+        if(b.day!==dk || isTerminalButNotAccepted(b)) return false;
         if(b.status==='rejected' || b.status==='cancelled') return false;
         const r = currentRange(b);
         return s>=r.start && s<r.end;
@@ -354,13 +361,13 @@ function renderGrid(){
         if(accepted){
           cls += ' accepted';
           const r = currentRange(accepted);
-          if(s===r.start) label = accepted.hideIdentity ? 'Reserved' : accepted.bookerName;
+          if(s===r.start) label = accepted.hide_identity ? 'Reserved' : (accepted.booker_name||'Booked');
         } else {
-          const conflict = covering.some(b=>conflictCache[dk].has(b.id));
+          const conflict = covering.some(b=>b.conflict);
           cls += conflict ? ' conflict' : ' pending';
           const b0 = covering[0];
           const r0 = currentRange(b0);
-          if(s===r0.start && covering.length===1) label = b0.hideIdentity ? 'Requested' : b0.bookerName;
+          if(s===r0.start && covering.length===1) label = b0.hide_identity ? 'Requested' : (b0.booker_name||'Requested');
           if(covering.length>1 && s===Math.min(...covering.map(b=>currentRange(b).start))) label = covering.length+' requests';
         }
       } else {
@@ -375,30 +382,29 @@ function renderGrid(){
   const rangeEl = document.getElementById('weekRange');
   rangeEl.textContent = days[0].toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ' – ' + days[6].toLocaleDateString(undefined,{month:'short',day:'numeric'});
 }
-function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function isTerminalButNotAccepted(b){ return (b.status==='rejected'||b.status==='cancelled'); }
 
 // ---------- rendering: side panel ----------
 function renderSide(){
   const side = document.getElementById('side');
-  if(state.role==='booker'){
-    renderBookerSide(side);
-  } else {
-    renderHostSide(side);
-  }
+  if(state.role==='booker') renderBookerSide(side);
+  else renderHostSide(side);
 }
 
 function renderBookerSide(side){
   let html = '';
   if(state.selection){
     const sel = state.selection;
-    const p = price(sel.start, sel.end);
+    const p = localPrice(sel.start, sel.end);
     html += `<div class="card">
       <h3>New request</h3>
       <div class="sub">${sel.day} · ${fmtRange(sel.start,sel.end)}</div>
       <div class="field"><label>Your name</label><input type="text" id="fName" value="${escapeHtml(state.me.name||'')}" placeholder="What should we call you"></div>
       <div class="field"><label>Pitch (optional)</label><textarea id="fPitch" rows="3" placeholder="What are you bringing in?"></textarea></div>
       <div class="switch-row"><div class="txt">Hide my name &amp; pitch on the public calendar</div><div class="toggle" id="fHide"><div class="knob"></div></div></div>
+      ${!state.me.hasCard ? `<label style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:5px;">Card (saved for this and future requests)</label><div class="card-element" id="cardElementMount"></div><div class="card-hint">Held now, released automatically if this isn't accepted.</div>` : `<div class="card-hint">Using your saved card.</div>`}
       <div class="price-line"><span class="sub" style="margin:0;">Due now (escrow)</span><span class="amt">${money(p)}</span></div>
+      <div id="submitErr" class="err"></div>
       <button class="btn btn-primary" id="submitReq">Request this time</button>
       <button class="btn btn-ghost" id="cancelSel" style="margin-top:8px;">Cancel selection</button>
     </div>`;
@@ -407,26 +413,27 @@ function renderBookerSide(side){
       <p style="font-size:12px;color:var(--text-muted);line-height:1.5;">Pick your first 20‑min slot, then your last. We'll show the price before you send it — nothing is confirmed until the host accepts.</p></div>`;
   }
 
-  const mine = Object.values(state.bookings).filter(b=>b.bookerToken===state.me.token).sort((a,b)=>b.createdAt-a.createdAt);
+  const mine = state.bookings.filter(b=>b.booker_token===state.me.token).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   html += `<div class="card"><h3>Your requests</h3><div class="sub">${mine.length} total</div>`;
   if(!mine.length){ html += `<div class="empty">Nothing booked yet.</div>`; }
-  mine.forEach(b=>{
-    html += renderBookingCard(b, 'booker');
-  });
+  mine.forEach(b=>{ html += renderBookingCard(b, 'booker'); });
   html += `</div>`;
   side.innerHTML = html;
+
+  if(state.selection && !state.me.hasCard){
+    cardElement.mount('#cardElementMount');
+  }
   attachBookerHandlers();
 }
 
 function renderHostSide(side){
-  const all = Object.values(state.bookings).sort((a,b)=>currentRange(a).start - currentRange(b).start);
-  const active = all.filter(b=>!isTerminal(b));
-  const accepted = all.filter(b=>b.status==='accepted');
+  const active = state.bookings.filter(b=>!isTerminal(b));
+  const accepted = state.bookings.filter(b=>b.status==='accepted');
 
   let heldTotal=0, releasedTotal=0;
   accepted.forEach(b=>{
     const r = currentRange(b);
-    if(isReleased(b)) releasedTotal += r.price; else heldTotal += r.price;
+    if(b.captured) releasedTotal += r.price; else heldTotal += r.price;
   });
   const statsStrip = document.getElementById('statsStrip');
   statsStrip.style.display='flex';
@@ -438,16 +445,12 @@ function renderHostSide(side){
 
   let html = `<div class="card"><h3>Requests</h3><div class="sub">${active.length} awaiting a decision</div>`;
   if(!active.length){ html += `<div class="empty">Board's clear.</div>`; }
-  active.sort((a,b)=>currentRange(a).start-currentRange(b).start).forEach(b=>{
-    html += renderBookingCard(b, 'host');
-  });
+  active.sort((a,b)=>currentRange(a).start-currentRange(b).start).forEach(b=>{ html += renderBookingCard(b, 'host'); });
   html += `</div>`;
 
   html += `<div class="card"><h3>Confirmed</h3><div class="sub">${accepted.length} locked in</div>`;
   if(!accepted.length){ html += `<div class="empty">None yet.</div>`; }
-  accepted.sort((a,b)=>currentRange(a).start-currentRange(b).start).forEach(b=>{
-    html += renderBookingCard(b, 'host-confirmed');
-  });
+  accepted.sort((a,b)=>currentRange(a).start-currentRange(b).start).forEach(b=>{ html += renderBookingCard(b, 'host-confirmed'); });
   html += `</div>`;
 
   side.innerHTML = html;
@@ -456,22 +459,22 @@ function renderHostSide(side){
 
 function renderBookingCard(b, mode){
   const r = currentRange(b);
-  const conflicts = conflictsFor(b.day);
-  const inConflict = !isTerminal(b) && conflicts.has(b.id);
-  const turn = r.by==='booker' ? 'host' : 'booker'; // whose move it is
+  const inConflict = !isTerminal(b) && b.conflict;
   let statusLabel = b.status;
-  if(b.status==='accepted' && isReleased(b)) statusLabel='released';
+  if(b.status==='accepted' && b.captured) statusLabel='released';
 
   let thread = `<div class="thread">`;
   b.thread.forEach(t=>{
-    thread += `<div class="tline"><b>${t.by==='booker'?(b.hideIdentity?'Booker':escapeHtml(b.bookerName)):'Host'}</b> proposed ${fmtRange(t.start,t.end)} · ${money(t.price)}</div>`;
+    const who = t.by_party==='booker' ? (b.hide_identity ? 'Booker' : escapeHtml(b.booker_name||'Booker')) : 'Host';
+    thread += `<div class="tline"><b>${who}</b> proposed ${fmtRange(t.start_slot,t.end_slot)} · ${money(t.price)}</div>`;
   });
-  if(b.transactions && b.transactions.length){
-    b.transactions.forEach(tx=>{ thread += `<div class="tline" style="color:var(--phosphor)">${escapeHtml(tx)}</div>`; });
-  }
+  (b.transactions||[]).forEach(tx=>{
+    thread += `<div class="tline" style="color:var(--phosphor)">${escapeHtml(tx.note)}</div>`;
+  });
   thread += `</div>`;
 
   let actions = '';
+  const errId = `err-${b.id}`;
   if(mode==='host' && !isTerminal(b)){
     actions = `
       <div class="btn-row">
@@ -483,7 +486,8 @@ function renderBookingCard(b, mode){
         <select id="cs-${b.id}"></select>
         <select id="ce-${b.id}"></select>
         <button class="btn btn-primary" data-act="sendcounter" data-id="${b.id}">Send counter</button>
-      </div>`;
+      </div>
+      <div class="err" id="${errId}"></div>`;
   } else if(mode==='booker' && !isTerminal(b)){
     if(r.by==='host'){
       actions = `
@@ -496,18 +500,20 @@ function renderBookingCard(b, mode){
           <select id="cs-${b.id}"></select>
           <select id="ce-${b.id}"></select>
           <button class="btn btn-primary" data-act="sendcounter" data-id="${b.id}">Send counter</button>
-        </div>`;
+        </div>
+        <div class="err" id="${errId}"></div>`;
     } else {
       actions = `<div class="btn-row"><button class="btn btn-ghost" data-act="cancel" data-id="${b.id}">Withdraw request</button></div>
-        <div class="sub" style="margin-top:6px;">Waiting on the host</div>`;
+        <div class="sub" style="margin-top:6px;">Waiting on the host</div>
+        <div class="err" id="${errId}"></div>`;
     }
   }
 
-  
+  const showName = !b.hide_identity || mode==='booker';
   return `<div class="req-card${inConflict?' conflict':''}">
-    <div class="rtop"><span class="who">${b.hideIdentity && mode!=='booker' ? 'Hidden' : escapeHtml(b.bookerName||'Someone')}</span><span class="status-pill ${statusLabel}">${statusLabel}</span></div>
+    <div class="rtop"><span class="who">${showName ? escapeHtml(b.booker_name||'Someone') : 'Hidden'}</span><span class="status-pill ${statusLabel}">${statusLabel}</span></div>
     <div class="when">${b.day} · ${fmtRange(r.start,r.end)} · <span class="price">${money(r.price)}</span></div>
-    ${b.pitch && (!b.hideIdentity || mode==='booker') ? `<div class="pitch">${escapeHtml(b.pitch)}</div>` : (b.hideIdentity && mode!=='booker' ? `<div class="pitch">Pitch hidden by requester.</div>`:'')}
+    ${b.pitch ? `<div class="pitch">${escapeHtml(b.pitch)}</div>` : (b.hide_identity && mode!=='booker' ? `<div class="pitch">Pitch hidden by requester.</div>`:'')}
     ${inConflict ? `<div class="flag">⚠ overlaps another request</div>` : ''}
     ${thread}
     ${actions}
@@ -523,21 +529,9 @@ function attachGridHandlers(){
     if(cell.classList.contains('past') || cell.classList.contains('accepted')) return;
     const day = cell.dataset.day, slot = parseInt(cell.dataset.slot,10);
 
-    if(!state.anchor){
-      state.anchor = {day, slot};
-      state.selection = null;
-      render();
-      return;
-    }
-    if(state.anchor.day !== day){
-      state.anchor = {day, slot};
-      state.selection = null;
-      render();
-      return;
-    }
-    if(state.anchor.slot === slot){
-      state.anchor = null; state.selection=null; render(); return;
-    }
+    if(!state.anchor){ state.anchor = {day, slot}; state.selection = null; render(); return; }
+    if(state.anchor.day !== day){ state.anchor = {day, slot}; state.selection = null; render(); return; }
+    if(state.anchor.slot === slot){ state.anchor = null; state.selection=null; render(); return; }
     const start = Math.min(state.anchor.slot, slot);
     const end = Math.max(state.anchor.slot, slot)+1;
     state.selection = {day, start, end};
@@ -553,51 +547,56 @@ function attachBookerHandlers(){
     let hideOn = false;
     hideToggle.addEventListener('click', ()=>{ hideOn=!hideOn; hideToggle.classList.toggle('on',hideOn); });
     submitBtn.addEventListener('click', async ()=>{
+      const errEl = document.getElementById('submitErr');
+      errEl.textContent = '';
       const name = document.getElementById('fName').value.trim() || 'Guest';
       const pitch = document.getElementById('fPitch').value.trim();
       const sel = state.selection;
-      const p = price(sel.start, sel.end);
-      const id = uid();
-      state.bookings[id] = {
-        id, day: sel.day, bookerToken: state.me.token, bookerName: name, pitch,
-        hideIdentity: hideOn, status:'pending', createdAt: Date.now(),
-        thread: [{by:'booker', start:sel.start, end:sel.end, price:p, ts:Date.now()}],
-        transactions: [`Held ${money(p)} in escrow`]
-      };
-      state.me.name = name;
-      await saveMe();
-      await saveBookings();
-      state.selection = null;
-      render();
+      submitBtn.disabled = true; submitBtn.textContent = 'Holding funds…';
+      try{
+        state.me.name = name; saveMe(state.me);
+        await ensureCardSaved();
+        await apiFetch('/api/bookings', { method:'POST', body:{
+          day: sel.day, startSlot: sel.start, endSlot: sel.end, pitch, hideIdentity: hideOn
+        }});
+        state.selection = null;
+        await loadBookings();
+        render();
+      }catch(e){
+        errEl.textContent = e.message;
+        submitBtn.disabled = false; submitBtn.textContent = 'Request this time';
+      }
     });
-    document.getElementById('cancelSel').addEventListener('click', ()=>{
-      state.selection = null; render();
-    });
+    document.getElementById('cancelSel').addEventListener('click', ()=>{ state.selection = null; render(); });
   }
-  bindCardActions('booker');
+  bindCardActions();
 }
+function attachHostHandlers(){ bindCardActions(); }
 
-function attachHostHandlers(){ bindCardActions('host'); }
-
-function bindCardActions(mode){
+function bindCardActions(){
   document.querySelectorAll('[data-act]').forEach(btn=>{
-    btn.addEventListener('click', async (e)=>{
-      const id = btn.dataset.id;
-      const act = btn.dataset.act;
-      const b = state.bookings[id];
-      if(!b) return;
-      if(act==='accept'){ await handleAccept(b); }
-      else if(act==='reject'){ await handleReject(b); }
-      else if(act==='cancel'){ await handleReject(b, true); }
-      else if(act==='opencounter'){ openCounterForm(b); return; }
-      else if(act==='sendcounter'){ await handleCounter(b, mode); }
-      render();
+    btn.addEventListener('click', async ()=>{
+      const id = btn.dataset.id, act = btn.dataset.act;
+      const errEl = document.getElementById('err-'+id);
+      if(act==='opencounter'){ document.getElementById('cf-'+id).classList.toggle('open'); return; }
+      try{
+        if(act==='accept') await apiFetch(`/api/bookings/${id}/accept`, { method:'POST' });
+        else if(act==='reject' || act==='cancel') await apiFetch(`/api/bookings/${id}/reject`, { method:'POST' });
+        else if(act==='sendcounter'){
+          const start = parseInt(document.getElementById('cs-'+id).value,10);
+          const end = parseInt(document.getElementById('ce-'+id).value,10);
+          await apiFetch(`/api/bookings/${id}/counter`, { method:'POST', body:{ startSlot:start, endSlot:end } });
+        }
+        await loadBookings();
+        render();
+      }catch(e){
+        if(errEl) errEl.textContent = e.message; else showError(e.message);
+      }
     });
   });
-  // populate counter dropdowns after render (deferred)
   document.querySelectorAll('.counter-form').forEach(cf=>{
     const id = cf.id.replace('cf-','');
-    const b = state.bookings[id];
+    const b = state.bookings.find(x=>x.id===id);
     if(!b) return;
     const csEl = document.getElementById('cs-'+id), ceEl = document.getElementById('ce-'+id);
     if(!csEl || csEl.dataset.filled) return;
@@ -610,46 +609,8 @@ function bindCardActions(mode){
   });
 }
 
-function openCounterForm(b){
-  const el = document.getElementById('cf-'+b.id);
-  if(el) el.classList.toggle('open');
-}
-
-async function handleAccept(b){
-  const r = currentRange(b);
-  b.status = 'accepted';
-  const heldSoFar = b.thread[0].price;
-  if(r.price < heldSoFar){
-    b.transactions.push(`Refunded ${money(heldSoFar-r.price)} for shorter time`);
-  } else if(r.price > heldSoFar){
-    b.transactions.push(`Charged additional ${money(r.price-heldSoFar)} for longer time`);
-  }
-  b.transactions.push(`Locked in ${fmtRange(r.start,r.end)} · ${money(r.price)} held until start time`);
-  await saveBookings();
-}
-async function handleReject(b, isCancel){
-  b.status = isCancel ? 'cancelled' : 'rejected';
-  b.transactions.push(`Refunded ${money(b.thread[0].price)} — ${isCancel?'withdrawn':'declined'}`);
-  await saveBookings();
-}
-async function handleCounter(b, mode){
-  const csEl = document.getElementById('cs-'+b.id), ceEl = document.getElementById('ce-'+b.id);
-  let start = parseInt(csEl.value,10), end = parseInt(ceEl.value,10);
-  if(end<=start){ end = start+1; }
-  const p = price(start,end);
-  const by = mode==='host' ? 'host' : 'booker';
-  b.thread.push({by, start, end, price:p, ts:Date.now()});
-  b.status = 'negotiating';
-  await saveBookings();
-}
-
 // ---------- render orchestrator ----------
-function render(){
-  renderGrid();
-  renderSide();
-  attachGridHandlers2();
-}
-function attachGridHandlers2(){ /* click handler bound once in init via attachGridHandlers */ }
+function render(){ renderGrid(); renderSide(); }
 
 // ---------- role + passcode ----------
 function setRoleUI(){
@@ -657,37 +618,14 @@ function setRoleUI(){
   document.getElementById('btnHost').classList.toggle('active', state.role==='host');
   document.getElementById('statsStrip').style.display = state.role==='host' ? 'flex' : 'none';
 }
-async function tryEnterHost(){
-  const existing = await loadHostPass();
+function askHostPasscode(){
   const modal = document.getElementById('passModal');
   const input = document.getElementById('passInput');
-  const title = document.getElementById('passTitle');
-  const desc = document.getElementById('passDesc');
   input.value = '';
-  if(!existing){
-    title.textContent = 'Set a host passcode';
-    desc.textContent = "First time here — pick a passcode for host access. This is a light gate, not real security; anyone with the code can act as host.";
-  } else {
-    title.textContent = 'Enter host passcode';
-    desc.textContent = "Enter the passcode to switch into host view.";
-  }
   modal.classList.remove('hidden');
   return new Promise(resolve=>{
-    const submit = async ()=>{
-      const val = input.value.trim();
-      if(!val) return;
-      if(!existing){
-        await saveHostPass(val);
-        cleanup(); resolve(true);
-      } else if(val===existing){
-        cleanup(); resolve(true);
-      } else {
-        input.style.borderColor = 'var(--coral)';
-        input.value='';
-        input.placeholder = 'Wrong passcode — try again';
-      }
-    };
-    const cancel = ()=>{ cleanup(); resolve(false); };
+    const submit = ()=>{ const v=input.value.trim(); if(!v) return; cleanup(); resolve(v); };
+    const cancel = ()=>{ cleanup(); resolve(null); };
     function cleanup(){
       modal.classList.add('hidden');
       document.getElementById('passSubmit').removeEventListener('click', submit);
@@ -700,29 +638,31 @@ async function tryEnterHost(){
 
 // ---------- init ----------
 async function init(){
-  await loadMe();
-  await loadBookings();
-  attachGridHandlers();
+  state.me = getMe();
 
-  document.getElementById('btnBooker').addEventListener('click', ()=>{
-    state.role='booker'; state.anchor=null; state.selection=null; setRoleUI(); render();
+  document.getElementById('btnBooker').addEventListener('click', async ()=>{
+    state.role='booker'; state.anchor=null; state.selection=null; setRoleUI();
+    await loadBookings(); render();
   });
   document.getElementById('btnHost').addEventListener('click', async ()=>{
-    if(state.hostAuthed){ state.role='host'; setRoleUI(); render(); return; }
-    const ok = await tryEnterHost();
-    if(ok){ state.hostAuthed = true; state.role='host'; setRoleUI(); render(); }
+    const pass = await askHostPasscode();
+    if(!pass) return;
+    state.hostPasscode = pass;
+    state.role='host'; setRoleUI();
+    await loadBookings(); render();
+    // A wrong passcode won't be caught here — GET /api/bookings doesn't require it.
+    // It'll surface the first time a host action (accept/counter/reject) fails with 401.
   });
-  document.getElementById('prevWeek').addEventListener('click', ()=>{ state.weekOffset = Math.max(0,state.weekOffset-1); render(); });
-  document.getElementById('nextWeek').addEventListener('click', ()=>{ state.weekOffset++; render(); });
+  document.getElementById('prevWeek').addEventListener('click', async ()=>{ state.weekOffset = Math.max(0,state.weekOffset-1); render(); });
+  document.getElementById('nextWeek').addEventListener('click', async ()=>{ state.weekOffset++; render(); });
 
+  attachGridHandlers();
   setRoleUI();
+  await loadBookings();
   render();
 
-  setInterval(async ()=>{
-    const changed = await loadBookings();
-    if(changed) render();
-  }, 3000);
-  setInterval(render, 30000); // refresh "past"/"released" ticks
+  state.pollTimer = setInterval(async ()=>{ await loadBookings(); render(); }, 4000);
+  setInterval(render, 30000);
 }
 init();
 </script>
